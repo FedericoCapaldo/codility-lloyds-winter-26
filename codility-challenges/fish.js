@@ -67,6 +67,8 @@ function solution(A, B) {
             // upstream fish
 
             // upstream fish fight all the fishes going downstream smaller than them
+            // the stack keeps track of the "ordered" statement that the coding challenge includes
+            // so that a fish moving upstreams meets the fishes in the correct order (LIFO!)
             while (downstreamStack.length > 0 && downstreamStack.at(-1) < currentFish) {
                 downstreamStack.pop()
                 survivors -= 1
@@ -80,6 +82,8 @@ function solution(A, B) {
 
         } else {
             // downstream fish
+
+            // a fish moving downstream is added on top of the stack, so the next time we meet an upstream fish this is the first one that will fight
             downstreamStack.push(currentFish)
         }
 
