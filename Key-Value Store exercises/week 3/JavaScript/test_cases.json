@@ -1,0 +1,72 @@
+[
+  {
+    "name": "Example 1: rollback undoes every change since begin",
+    "type": "normal",
+    "operations": ["KVStore", "set", "begin", "set", "set", "get", "count", "rollback", "get", "get", "count"],
+    "arguments": [[], ["order1", "PENDING"], [], ["order1", "SHIPPED"], ["order2", "PENDING"], ["order1"], ["SHIPPED"], [], ["order1"], ["order2"], ["SHIPPED"]],
+    "expected": [null, null, true, null, null, "SHIPPED", 1, true, "PENDING", null, 0]
+  },
+  {
+    "name": "Example 2: commit keeps the changes",
+    "type": "normal",
+    "operations": ["KVStore", "begin", "set", "set", "commit", "rollback", "get", "count"],
+    "arguments": [[], [], ["order1", "PENDING"], ["order2", "PENDING"], [], [], ["order1"], ["PENDING"]],
+    "expected": [null, true, null, null, true, false, "PENDING", 2]
+  },
+  {
+    "name": "Example 3: commit and rollback with no open transaction",
+    "type": "edge",
+    "operations": ["KVStore", "set", "commit", "rollback", "get"],
+    "arguments": [[], ["order1", "PENDING"], [], [], ["order1"]],
+    "expected": [null, null, false, false, "PENDING"]
+  },
+  {
+    "name": "Rollback brings back a deleted key and its count",
+    "type": "normal",
+    "operations": ["KVStore", "set", "set", "begin", "delete", "count", "get", "rollback", "get", "count"],
+    "arguments": [[], ["order1", "PENDING"], ["order2", "PENDING"], [], ["order1"], ["PENDING"], ["order1"], [], ["order1"], ["PENDING"]],
+    "expected": [null, null, null, true, true, 1, null, true, "PENDING", 2]
+  },
+  {
+    "name": "Key changed many times: rollback restores the value from before begin",
+    "type": "edge",
+    "operations": ["KVStore", "set", "begin", "set", "set", "delete", "set", "rollback", "get", "count", "count", "count"],
+    "arguments": [[], ["order1", "PENDING"], [], ["order1", "SHIPPED"], ["order1", "DELIVERED"], ["order1"], ["order1", "CANCELLED"], [], ["order1"], ["PENDING"], ["CANCELLED"], ["DELIVERED"]],
+    "expected": [null, null, true, null, null, true, null, true, "PENDING", 1, 0, 0]
+  },
+  {
+    "name": "Second begin is refused; one rollback undoes everything",
+    "type": "edge",
+    "operations": ["KVStore", "begin", "set", "begin", "set", "rollback", "get", "get", "rollback"],
+    "arguments": [[], [], ["order1", "PENDING"], [], ["order2", "PENDING"], [], ["order1"], ["order2"], []],
+    "expected": [null, true, null, false, null, true, null, null, false]
+  },
+  {
+    "name": "Deleting a missing key inside a transaction, then rolling back",
+    "type": "edge",
+    "operations": ["KVStore", "set", "begin", "delete", "rollback", "get", "get"],
+    "arguments": [[], ["order2", "PENDING"], [], ["order1"], [], ["order1"], ["order2"]],
+    "expected": [null, null, true, false, true, null, "PENDING"]
+  },
+  {
+    "name": "Empty transactions change nothing",
+    "type": "edge",
+    "operations": ["KVStore", "set", "begin", "rollback", "begin", "commit", "get", "count"],
+    "arguments": [[], ["order1", "PENDING"], [], [], [], [], ["order1"], ["PENDING"]],
+    "expected": [null, null, true, true, true, true, "PENDING", 1]
+  },
+  {
+    "name": "A new transaction after commit starts from the committed state",
+    "type": "normal",
+    "operations": ["KVStore", "set", "begin", "set", "commit", "begin", "set", "rollback", "get", "count", "count"],
+    "arguments": [[], ["order1", "PENDING"], [], ["order1", "SHIPPED"], [], [], ["order1", "DELIVERED"], [], ["order1"], ["SHIPPED"], ["PENDING"]],
+    "expected": [null, null, true, null, true, true, null, true, "SHIPPED", 1, 0]
+  },
+  {
+    "name": "Batch shipment cancelled: every count returns to its old value, new key is gone",
+    "type": "normal",
+    "operations": ["KVStore", "set", "set", "set", "begin", "set", "set", "delete", "set", "count", "count", "rollback", "count", "count", "get", "delete"],
+    "arguments": [[], ["order1", "PENDING"], ["order2", "PENDING"], ["order3", "PENDING"], [], ["order1", "SHIPPED"], ["order2", "SHIPPED"], ["order3"], ["order4", "PENDING"], ["PENDING"], ["SHIPPED"], [], ["PENDING"], ["SHIPPED"], ["order4"], ["order4"]],
+    "expected": [null, null, null, null, true, null, null, true, null, 1, 2, true, 3, 0, null, false]
+  }
+]

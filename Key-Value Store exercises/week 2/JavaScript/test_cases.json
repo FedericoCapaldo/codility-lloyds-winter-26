@@ -1,0 +1,72 @@
+[
+  {
+    "name": "Example 1: store orders and count a status",
+    "type": "normal",
+    "operations": ["KVStore", "set", "set", "set", "get", "count", "count"],
+    "arguments": [[], ["order1", "PENDING"], ["order2", "PENDING"], ["order3", "SHIPPED"], ["order1"], ["PENDING"], ["SHIPPED"]],
+    "expected": [null, null, null, null, "PENDING", 2, 1]
+  },
+  {
+    "name": "Example 2: overwriting a key moves its count",
+    "type": "normal",
+    "operations": ["KVStore", "set", "set", "set", "get", "count", "count"],
+    "arguments": [[], ["order1", "PENDING"], ["order2", "PENDING"], ["order1", "SHIPPED"], ["order1"], ["PENDING"], ["SHIPPED"]],
+    "expected": [null, null, null, null, "SHIPPED", 1, 1]
+  },
+  {
+    "name": "Example 3: delete removes the key and its count",
+    "type": "normal",
+    "operations": ["KVStore", "set", "set", "delete", "get", "count", "delete"],
+    "arguments": [[], ["order1", "PENDING"], ["order2", "PENDING"], ["order1"], ["order1"], ["PENDING"], ["order1"]],
+    "expected": [null, null, null, true, null, 1, false]
+  },
+  {
+    "name": "Empty store: missing key and unseen value",
+    "type": "edge",
+    "operations": ["KVStore", "get", "count"],
+    "arguments": [[], ["order9"], ["PENDING"]],
+    "expected": [null, null, 0]
+  },
+  {
+    "name": "Deleting a missing key changes nothing",
+    "type": "edge",
+    "operations": ["KVStore", "set", "delete", "get", "count"],
+    "arguments": [[], ["order1", "PENDING"], ["order2"], ["order1"], ["PENDING"]],
+    "expected": [null, null, false, "PENDING", 1]
+  },
+  {
+    "name": "Setting the same value twice does not double-count",
+    "type": "edge",
+    "operations": ["KVStore", "set", "set", "count", "get"],
+    "arguments": [[], ["order1", "PENDING"], ["order1", "PENDING"], ["PENDING"], ["order1"]],
+    "expected": [null, null, null, 1, "PENDING"]
+  },
+  {
+    "name": "The value 0 is a real value, not 'missing'",
+    "type": "edge",
+    "operations": ["KVStore", "set", "get", "count", "delete", "count", "get"],
+    "arguments": [[], ["apples_in_stock", 0], ["apples_in_stock"], [0], ["apples_in_stock"], [0], ["apples_in_stock"]],
+    "expected": [null, null, 0, 1, true, 0, null]
+  },
+  {
+    "name": "A deleted key can be set again",
+    "type": "edge",
+    "operations": ["KVStore", "set", "delete", "set", "count", "count", "get"],
+    "arguments": [[], ["order1", "PENDING"], ["order1"], ["order1", "CANCELLED"], ["PENDING"], ["CANCELLED"], ["order1"]],
+    "expected": [null, null, true, null, 0, 1, "CANCELLED"]
+  },
+  {
+    "name": "Count drops to 0 once every key moves to another value",
+    "type": "edge",
+    "operations": ["KVStore", "set", "set", "set", "set", "count", "count"],
+    "arguments": [[], ["order1", "PENDING"], ["order2", "PENDING"], ["order1", "SHIPPED"], ["order2", "SHIPPED"], ["PENDING"], ["SHIPPED"]],
+    "expected": [null, null, null, null, null, 0, 2]
+  },
+  {
+    "name": "Full order lifecycle",
+    "type": "normal",
+    "operations": ["KVStore", "set", "set", "set", "set", "set", "delete", "set", "set", "count", "count", "count", "count", "get", "get"],
+    "arguments": [[], ["order1", "PENDING"], ["order2", "PENDING"], ["order3", "PENDING"], ["order1", "SHIPPED"], ["order2", "CANCELLED"], ["order2"], ["order4", "PENDING"], ["order1", "DELIVERED"], ["PENDING"], ["SHIPPED"], ["DELIVERED"], ["CANCELLED"], ["order2"], ["order3"]],
+    "expected": [null, null, null, null, null, null, true, null, null, 2, 0, 1, 0, null, "PENDING"]
+  }
+]
